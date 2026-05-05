@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { getNotesOnFretboard } from "@/lib/fretboard";
 import { getTuningById } from "@/lib/data/tunings";
 import { playNote } from "@/lib/audio";
+import { noteToMidi, midiToNoteName } from "@/lib/data/notes";
 import type { ScaleDefinition } from "@/lib/data/scales";
 
 interface FretboardProps {
@@ -16,7 +17,6 @@ interface FretboardProps {
   onNoteClick?: (note: string, midi: number, correct: boolean) => void;
 }
 
-const STRING_LABELS = ["E", "A", "D", "G", "B", "e"];
 const FRET_MARKERS = [3, 5, 7, 9, 12, 15];
 
 export default function Fretboard({
@@ -56,13 +56,27 @@ export default function Fretboard({
     [interactive, onNoteClick, notes]
   );
 
-  const noteMap = useMemo(() => {
-    const map = new Map<string, { isRoot: boolean }>();
-    notes.forEach((n) => {
-      map.set(`${n.string}-${n.fret}`, { isRoot: n.isRoot });
-    });
-    return map;
-  }, [notes]);
+  const fullFretboard = useMemo(() => {
+    const board: { string: number; fret: number; midi: number; noteName: string }[] = [];
+    for (let s = 0; s < numStrings; s++) {
+      const openNote = guitarTuning.strings[s];
+      const openMidi = noteToMidi(openNote.note, openNote.octave);
+      for (let f = 0; f <= totalFrets; f++) {
+        board.push({
+          string: s,
+          fret: f,
+          midi: openMidi + f,
+          noteName: midiToNoteName(openMidi + f),
+        });
+      }
+    }
+    return board;
+  }, [guitarTuning, numStrings, totalFrets]);
+
+  const stringLabels = useMemo(
+    () => guitarTuning.strings.map((s) => s.note),
+    [guitarTuning]
+  );
 
   return (
     <div className="overflow-x-auto -mx-2 px-2">
@@ -121,7 +135,7 @@ export default function Fretboard({
         })}
 
         {/* String labels at nut */}
-        {STRING_LABELS.map((label, s) => (
+        {stringLabels.map((label, s) => (
           <text
             key={`label-${s}`}
             x={padding.left - 12}
@@ -175,28 +189,32 @@ export default function Fretboard({
         {/* Click targets for all frets (for practice mode) */}
         {interactive &&
           hideNotes &&
-          Array.from({ length: numStrings }, (_, s) =>
-            Array.from({ length: totalFrets + 1 }, (_, f) => {
-              const x = padding.left + f * fretWidth;
-              const nextX = padding.left + (f + 1) * fretWidth;
-              const y = padding.top + s * stringSpacing - stringSpacing / 2;
-              const fullH = stringSpacing;
-              const midi = 0; // We'll compute this differently
-              const note = "";
-              return (
-                <rect
-                  key={`hit-${s}-${f}`}
-                  x={x + 2}
-                  y={y}
-                  width={fretWidth - 4}
-                  height={fullH}
-                  fill="transparent"
-                  className="cursor-pointer hover:fill-blue-500/20"
-                  onClick={() => handleClick(midi, note)}
-                />
-              );
-            })
-          )}
+          fullFretboard.map((pos) => {
+            const x = padding.left + pos.fret * fretWidth;
+            const y = padding.top + pos.string * stringSpacing - stringSpacing / 2;
+            const fullH = stringSpacing;
+            return (
+              <rect
+                key={`hit-${pos.string}-${pos.fret}`}
+                x={x + 2}
+                y={y}
+                width={fretWidth - 4}
+                height={fullH}
+                fill="transparent"
+                className="cursor-pointer hover:fill-blue-500/20 focus:fill-blue-500/30"
+                tabIndex={0}
+                role="button"
+                aria-label={`String ${pos.string + 1}, Fret ${pos.fret}: ${pos.noteName}`}
+                onClick={() => handleClick(pos.midi, pos.noteName)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleClick(pos.midi, pos.noteName);
+                  }
+                }}
+              />
+            );
+          })}
       </svg>
     </div>
   );

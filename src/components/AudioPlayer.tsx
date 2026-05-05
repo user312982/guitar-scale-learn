@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { playScale, initAudio } from "@/lib/audio";
-import { CHROMATIC } from "@/lib/data/notes";
+import { useState, useRef, useCallback } from "react";
+import { playScale, stopAllNotes, initAudio } from "@/lib/audio";
 import type { ScaleDefinition } from "@/lib/data/scales";
 import { getNotesOnFretboard } from "@/lib/fretboard";
 import { getTuningById } from "@/lib/data/tunings";
@@ -18,6 +17,8 @@ export default function AudioPlayer({ scale, rootNote, tuning = "standard" }: Au
   const [bpm, setBpm] = useState(100);
   const [direction, setDirection] = useState<"up" | "down" | "updown">("up");
   const [audioReady, setAudioReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const notes = getNotesOnFretboard(
     getTuningById(tuning),
@@ -30,31 +31,54 @@ export default function AudioPlayer({ scale, rootNote, tuning = "standard" }: Au
     (n, i, arr) => arr.findIndex((x) => x.midi === n.midi) === i
   );
 
+  const calcDuration = useCallback(() => {
+    const totalNotes = uniqueNotes.length;
+    return (60 / bpm) * (
+      direction === "updown"
+        ? totalNotes * 2 - 1
+        : totalNotes
+    ) * 1000 + 500;
+  }, [uniqueNotes.length, bpm, direction]);
+
   const handlePlay = async () => {
-    await initAudio();
-    setAudioReady(true);
+    try {
+      await initAudio();
+      setAudioReady(true);
+      setError(null);
+    } catch {
+      setError("Tidak dapat menginisialisasi audio. Pastikan browser mendukung Web Audio API.");
+      return;
+    }
 
     if (isPlaying) {
+      stopAllNotes();
+      if (stopTimeoutRef.current) {
+        clearTimeout(stopTimeoutRef.current);
+        stopTimeoutRef.current = null;
+      }
       setIsPlaying(false);
       return;
     }
 
     setIsPlaying(true);
-    const totalNotes = uniqueNotes.length;
-    const duration = (60 / bpm) * (
-      direction === "updown"
-        ? totalNotes * 2 - 1
-        : totalNotes
-    ) * 1000 + 500;
-
     playScale(uniqueNotes, bpm, direction);
 
-    setTimeout(() => setIsPlaying(false), duration);
+    const duration = calcDuration();
+    stopTimeoutRef.current = setTimeout(() => {
+      setIsPlaying(false);
+      stopTimeoutRef.current = null;
+    }, duration);
   };
 
   return (
     <div className="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4 space-y-4">
       <h3 className="font-semibold text-zinc-700 dark:text-zinc-300">Audio Playback</h3>
+
+      {error && (
+        <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm p-2 rounded-lg">
+          {error}
+        </div>
+      )}
 
       <div className="flex items-center gap-3 flex-wrap">
         <button

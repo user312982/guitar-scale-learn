@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useRef } from "react";
 import Fretboard from "./Fretboard";
 import { CHROMATIC } from "@/lib/data/notes";
 import { getScaleById, SCALES } from "@/lib/data/scales";
@@ -14,6 +14,7 @@ export default function PracticeGame() {
   const [round, setRound] = useState(0);
   const [totalRounds] = useState(10);
   const [finished, setFinished] = useState(false);
+  const scoreRef = useRef(0);
 
   const generateQuestion = useCallback(() => {
     const scale = SCALES[Math.floor(Math.random() * SCALES.length)];
@@ -30,6 +31,7 @@ export default function PracticeGame() {
   const startGame = () => {
     setStarted(true);
     setScore(0);
+    scoreRef.current = 0;
     setRound(0);
     setFinished(false);
     generateQuestion();
@@ -41,7 +43,9 @@ export default function PracticeGame() {
 
       if (isCorrect) {
         setFeedback("✅ Benar!");
-        setScore((s) => s + 10);
+        const newScore = scoreRef.current + 10;
+        scoreRef.current = newScore;
+        setScore(newScore);
       } else {
         setFeedback("❌ Coba lagi!");
       }
@@ -50,7 +54,7 @@ export default function PracticeGame() {
       if (nextRound >= totalRounds) {
         setFinished(true);
         if (question) {
-          addQuizScore(question.scaleId, score + (isCorrect ? 10 : 0));
+          addQuizScore(question.scaleId, scoreRef.current);
         }
       } else {
         setTimeout(() => {
@@ -59,7 +63,7 @@ export default function PracticeGame() {
         }, 1200);
       }
     },
-    [question, round, totalRounds, score, finished, generateQuestion]
+    [question, round, totalRounds, finished, generateQuestion]
   );
 
   const currentScale = question ? getScaleById(question.scaleId) : null;

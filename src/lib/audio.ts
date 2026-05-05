@@ -1,6 +1,7 @@
 import { midiToFrequency } from "./data/notes";
 
 let audioCtx: AudioContext | null = null;
+let activeTimeouts: ReturnType<typeof setTimeout>[] = [];
 
 function getAudioContext(): AudioContext {
   if (!audioCtx) {
@@ -40,7 +41,19 @@ export function playNote(midi: number, duration: number = 0.5, velocity: number 
     osc.start(now);
     osc.stop(now + duration);
   } catch {
-    // Audio not supported or context unavailable
+    console.warn("Audio playback not supported");
+  }
+}
+
+export function stopAllNotes(): void {
+  activeTimeouts.forEach(clearTimeout);
+  activeTimeouts = [];
+  if (audioCtx) {
+    try {
+      audioCtx.suspend();
+    } catch {
+      console.warn("Could not suspend audio context");
+    }
   }
 }
 
@@ -49,6 +62,7 @@ export function playScale(
   bpm: number = 120,
   direction: "up" | "down" | "updown" = "up"
 ): void {
+  stopAllNotes();
   const noteDuration = 60 / bpm;
   const sequence: number[] = [];
 
@@ -63,7 +77,8 @@ export function playScale(
   }
 
   sequence.forEach((midi, i) => {
-    setTimeout(() => playNote(midi, noteDuration * 0.8), i * noteDuration * 1000);
+    const t = setTimeout(() => playNote(midi, noteDuration * 0.8), i * noteDuration * 1000);
+    activeTimeouts.push(t);
   });
 }
 
@@ -74,6 +89,6 @@ export async function initAudio(): Promise<void> {
       await ctx.resume();
     }
   } catch {
-    // Audio not supported
+    console.warn("Audio initialization failed");
   }
 }
