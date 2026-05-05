@@ -35,7 +35,7 @@ export default function AudioPlayer({ scale, rootNote, tuning = "standard" }: Au
     const totalNotes = uniqueNotes.length;
     return (60 / bpm) * (
       direction === "updown"
-        ? totalNotes * 2 - 1
+        ? totalNotes * 2 - 2
         : totalNotes
     ) * 1000 + 500;
   }, [uniqueNotes.length, bpm, direction]);
@@ -121,7 +121,7 @@ export default function AudioPlayer({ scale, rootNote, tuning = "standard" }: Au
 
       <div className="text-xs text-zinc-500 dark:text-zinc-400">
         Not: {uniqueNotes.map((n) => n.note).join(" → ")}
-        {direction === "updown" && ` → ${[...uniqueNotes].reverse().slice(1).map((n) => n.note).join(" → ")}`}
+        {direction === "updown" && ` → ${[...uniqueNotes].reverse().slice(1, -1).map((n) => n.note).join(" → ")}`}
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ export const TUNINGS: GuitarTuning[] = [
   },
   {
     id: "half-step-down",
-    name: "Half Step Down (Eb Ab Db Gb Bb eb)",
+    name: "Half Step Down (Eb Ab Db Gb Bb Eb)",
     strings: [
       { note: "D#", octave: 2 },
       { note: "G#", octave: 2 },

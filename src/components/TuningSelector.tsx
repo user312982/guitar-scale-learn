@@ -14,7 +14,7 @@ export default function TuningSelector({ value, onChange }: TuningSelectorProps)
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-white dark:bg-zinc-700 border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-1.5 text-sm w-full"
+        className="bg-white dark:bg-zinc-700 border border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-1.5 text-sm min-w-0 flex-1"
       >
         {TUNINGS.map((t) => (
           <option key={t.id} value={t.id}>

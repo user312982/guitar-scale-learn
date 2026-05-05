@@ -7,17 +7,18 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-export default function CategoryPage({
+export default async function CategoryPage({
   params,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }) {
-  const category = getCategoryById(params.category);
+  const resolvedParams = await params;
+  const category = getCategoryById(resolvedParams.category);
   if (!category) {
     notFound();
   }
 
-  const scales = getScalesByCategory(params.category);
+  const scales = getScalesByCategory(resolvedParams.category);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">

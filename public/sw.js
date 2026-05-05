@@ -1,6 +1,13 @@
 const CACHE_NAME = "guitar-scale-learn-v1";
 
-const PRECACHE_URLS = ["/", "/practice"];
+const PRECACHE_URLS = [
+  "/",
+  "/practice",
+  "/scale/mayor",
+  "/scale/minor",
+  "/scale/pentatonic",
+  "/scale/blues",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

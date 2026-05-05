@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { getNotesOnFretboard } from "@/lib/fretboard";
+import { getNotesOnFretboard, getAllNotesOnFretboard } from "@/lib/fretboard";
 import { getTuningById } from "@/lib/data/tunings";
 import { playNote } from "@/lib/audio";
-import { noteToMidi, midiToNoteName } from "@/lib/data/notes";
 import type { ScaleDefinition } from "@/lib/data/scales";
 
 interface FretboardProps {
@@ -56,22 +55,10 @@ export default function Fretboard({
     [interactive, onNoteClick, notes]
   );
 
-  const fullFretboard = useMemo(() => {
-    const board: { string: number; fret: number; midi: number; noteName: string }[] = [];
-    for (let s = 0; s < numStrings; s++) {
-      const openNote = guitarTuning.strings[s];
-      const openMidi = noteToMidi(openNote.note, openNote.octave);
-      for (let f = 0; f <= totalFrets; f++) {
-        board.push({
-          string: s,
-          fret: f,
-          midi: openMidi + f,
-          noteName: midiToNoteName(openMidi + f),
-        });
-      }
-    }
-    return board;
-  }, [guitarTuning, numStrings, totalFrets]);
+  const fullFretboard = useMemo(
+    () => getAllNotesOnFretboard(guitarTuning, totalFrets),
+    [guitarTuning, totalFrets]
+  );
 
   const stringLabels = useMemo(
     () => guitarTuning.strings.map((s) => s.note),
@@ -204,12 +191,12 @@ export default function Fretboard({
                 className="cursor-pointer hover:fill-blue-500/20 focus:fill-blue-500/30"
                 tabIndex={0}
                 role="button"
-                aria-label={`String ${pos.string + 1}, Fret ${pos.fret}: ${pos.noteName}`}
-                onClick={() => handleClick(pos.midi, pos.noteName)}
+                aria-label={`String ${pos.string + 1}, Fret ${pos.fret}: ${pos.note}`}
+                onClick={() => handleClick(pos.midi, pos.note)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    handleClick(pos.midi, pos.noteName);
+                    handleClick(pos.midi, pos.note);
                   }
                 }}
               />

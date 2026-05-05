@@ -10,6 +10,7 @@ export default function Navbar() {
 
   const links = [
     { href: "/", label: "Beranda" },
+    { href: "/scale/mayor", label: "Scale" },
     { href: "/practice", label: "Latihan" },
   ];
 
@@ -30,7 +31,9 @@ export default function Navbar() {
                 key={link.href}
                 href={link.href}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  pathname === link.href
+                  (link.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(link.href))
                     ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
                     : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 }`}
@@ -62,7 +65,9 @@ export default function Navbar() {
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
                 className={`block px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  pathname === link.href
+                  (link.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(link.href))
                     ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
                     : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 }`}

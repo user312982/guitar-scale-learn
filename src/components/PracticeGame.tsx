@@ -1,26 +1,35 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import Fretboard from "./Fretboard";
-import { CHROMATIC } from "@/lib/data/notes";
+import { CHROMATIC, type NoteName } from "@/lib/data/notes";
 import { getScaleById, SCALES } from "@/lib/data/scales";
 import { addQuizScore } from "@/lib/storage";
 
 export default function PracticeGame() {
   const [started, setStarted] = useState(false);
   const [score, setScore] = useState(0);
-  const [question, setQuestion] = useState<{ note: string; scaleId: string; rootNote: string } | null>(null);
+  const [question, setQuestion] = useState<{ note: NoteName; scaleId: string; rootNote: NoteName } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [totalRounds] = useState(10);
   const [finished, setFinished] = useState(false);
   const scoreRef = useRef(0);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   const generateQuestion = useCallback(() => {
     const scale = SCALES[Math.floor(Math.random() * SCALES.length)];
     const rootNote = CHROMATIC[Math.floor(Math.random() * CHROMATIC.length)];
     const scaleIntervals = scale.intervals;
-    const rootIndex = CHROMATIC.indexOf(rootNote as typeof CHROMATIC[number]);
+    const rootIndex = CHROMATIC.indexOf(rootNote);
     const noteIndex = (rootIndex + scaleIntervals[Math.floor(Math.random() * scaleIntervals.length)]) % 12;
     const note = CHROMATIC[noteIndex];
 
@@ -57,7 +66,7 @@ export default function PracticeGame() {
           addQuizScore(question.scaleId, scoreRef.current);
         }
       } else {
-        setTimeout(() => {
+        timeoutRef.current = setTimeout(() => {
           setRound(nextRound);
           generateQuestion();
         }, 1200);

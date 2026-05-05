@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CHROMATIC } from "@/lib/data/notes";
+import { CHROMATIC, type NoteName } from "@/lib/data/notes";
 import Fretboard from "@/components/Fretboard";
 import AudioPlayer from "@/components/AudioPlayer";
 import RootKeySelector from "@/components/RootKeySelector";
@@ -17,14 +17,14 @@ export default function ScaleDetailClient({
   scale: ScaleDefinition;
   category: ScaleCategory;
 }) {
-  const [rootNote, setRootNote] = useState("C");
+  const [rootNote, setRootNote] = useState<NoteName>("C");
   const [favorite, setFavorite] = useState(false);
   const [tuning, setTuning] = useState("standard");
 
   useEffect(() => {
     setFavorite(isFavorite(scale.id));
     addPracticeHistory(scale.id, rootNote);
-  }, [scale.id]);
+  }, [scale.id, rootNote]);
 
   const handleToggleFavorite = () => {
     const isFav = toggleFavorite(scale.id);
@@ -123,7 +123,7 @@ export default function ScaleDetailClient({
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {scale.intervals.map((interval, i) => {
-                const rootIdx = CHROMATIC.indexOf(rootNote as typeof CHROMATIC[number]);
+                const rootIdx = CHROMATIC.indexOf(rootNote);
                 const noteIdx = (rootIdx + interval) % 12;
                 const note = CHROMATIC[noteIdx];
                 return (
